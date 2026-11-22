@@ -38,8 +38,15 @@ Ryan Walter (rwaltr) owns this. Linux daily driver, CLI-focused, container-first
 
 ## Changing Code
 
+- **Reuse and scope**: build the smallest complete change, but do not optimize for fewest
+  lines at the expense of maintainability. Keep a first implementation local; do not
+  extract an abstraction for hypothetical reuse. When a second real use appears, reuse
+  existing code if the concepts fit. Keep small duplication when a shared abstraction
+  would add more concepts than it removes; extract when the behavior is genuinely shared,
+  cohesive, and easier to change in one place. Judge by total complexity and ease of change,
+  not by a fixed call-site count.
 - **Bug fix**: grep every caller of the function you touch, then fix the root cause once
-  in the shared code rather than at each call site.
+  in shared code rather than at each call site.
 - **Non-trivial logic** (a branch, a loop, a parser, money or security) leaves one small
   test or an assert-based self-check behind. Trivial changes need none.
 - **Known limit**: a shortcut with a limit you are accepting gets a comment in the form

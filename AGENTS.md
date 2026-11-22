@@ -16,7 +16,11 @@ development workflows.
 
 - **Minimal input required**: `chezmoi init rwaltr` should work with minimal configuration
 - **Container-first**: Designed for portable development environments
-- **Build Reusable software**: As we add functions, consider how it could be broken up into smaller parts to be reused elsewhere.
+- **Build reusable software without speculative abstractions**: Keep a first implementation local;
+  don't extract for hypothetical reuse. When a second real use appears, reuse existing code if
+  concepts fit. Keep small duplication when an abstraction costs more than it saves; extract
+  genuinely shared, cohesive behavior when one implementation is easier to change. Optimize
+  for total complexity and maintainability, not fewest lines or a fixed call-site count.
 - **Multi-shell by purpose**:
   - **Fish**: Primary interactive shell, focused on user-friendliness
   - **Bash**: Streamlined scripting-focused configuration
