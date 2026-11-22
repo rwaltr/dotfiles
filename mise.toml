@@ -137,6 +137,10 @@ run = "podman run --rm -v .:/dotfiles:ro dotfiles-test tests/unit/"
 description = "Run unit tests locally (uses host tools, may skip tests)"
 run = "bats tests/unit/"
 
+[tasks."test:pi"]
+description = "Self-check the pi auto router (go-fallback.ts) with node's test runner"
+run = "node --test tests/pi/"
+
 [tasks."test:image"]
 description = "Run image tests against all targets (requires podman)"
 run = "bats tests/image/"

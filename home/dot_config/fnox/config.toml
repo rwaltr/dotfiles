@@ -6,6 +6,16 @@
 # Keep secrets out of the interactive shell; only `fnox exec` children get them.
 env = "exec"
 
+# Resolved secrets stay in the per-user daemon's memory, so repeated `fnox get`
+# skips the 1Password round trip (~0.43s -> ~0.03s). pi runs `!fnox get` for every
+# provider key on every model request. A rotated key is picked up within the TTL,
+# or at once with `fnox daemon clear`.
+[daemon]
+enabled = true
+idle_timeout = "8h"
+cache_ttl = "30m"
+max_cache_ttl = "4h"
+
 [providers.op]
 type = "1password"
 vault = "home-ops"

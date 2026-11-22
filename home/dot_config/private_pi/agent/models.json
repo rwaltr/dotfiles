@@ -18,8 +18,13 @@
           "contextWindow": 1000000,
           "maxTokens": 128000,
           "reasoning": true,
-          "input": ["text", "image"],
-          "compat": { "thinkingFormat": "openai" }
+          "input": [
+            "text",
+            "image"
+          ],
+          "compat": {
+            "thinkingFormat": "openai"
+          }
         },
         {
           "id": "claude-opus-5-5",
@@ -27,8 +32,13 @@
           "contextWindow": 1000000,
           "maxTokens": 128000,
           "reasoning": true,
-          "input": ["text", "image"],
-          "compat": { "thinkingFormat": "openai" }
+          "input": [
+            "text",
+            "image"
+          ],
+          "compat": {
+            "thinkingFormat": "openai"
+          }
         },
         {
           "id": "claude-haiku-5-5",
@@ -36,8 +46,69 @@
           "contextWindow": 1000000,
           "maxTokens": 128000,
           "reasoning": true,
-          "input": ["text", "image"],
-          "compat": { "thinkingFormat": "openai" }
+          "input": [
+            "text",
+            "image"
+          ],
+          "compat": {
+            "thinkingFormat": "openai"
+          }
+        },
+        {
+          "id": "auto-quick",
+          "name": "Gateway quick (flash: Go \u2192 OpenRouter)",
+          "contextWindow": 1000000,
+          "maxTokens": 128000,
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "compat": {
+            "thinkingFormat": "openai"
+          }
+        },
+        {
+          "id": "auto-work",
+          "name": "Gateway work (luna: Go \u2192 OpenRouter)",
+          "contextWindow": 1000000,
+          "maxTokens": 128000,
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "compat": {
+            "thinkingFormat": "openai"
+          }
+        },
+        {
+          "id": "auto-deep",
+          "name": "Gateway deep (sonnet \u2192 luna: Go \u2192 OpenRouter)",
+          "contextWindow": 1000000,
+          "maxTokens": 128000,
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "compat": {
+            "thinkingFormat": "openai"
+          }
+        },
+        {
+          "id": "auto-max",
+          "name": "Gateway max (opus \u2192 sonnet \u2192 luna: Go \u2192 OpenRouter)",
+          "contextWindow": 1000000,
+          "maxTokens": 128000,
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "compat": {
+            "thinkingFormat": "openai"
+          }
         }
       ]
     }

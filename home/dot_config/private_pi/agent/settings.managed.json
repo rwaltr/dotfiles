@@ -1,18 +1,19 @@
 {
   "$schema": "https://pi.dev/schemas/settings.schema.json",
   "defaultProvider": "rwaltrpi",
-  "defaultModel": "deepseek-v4.1-flash",
+  "defaultModel": "auto",
   "enabledModels": [
+    "rwaltrpi/auto",
     "rwaltrpi/deepseek-v4.1-flash",
+    "rwaltrpi/gpt-6-luna",
     "rwaltrpi/deepseek-v4-pro",
     "rwaltrpi/kimi-k3",
-    "rwaltrpi/glm-5.3",
-    "openrouter/openai/gpt-5.3-codex",
-    "openrouter/anthropic/claude-sonnet-5",
-    "openrouter/anthropic/claude-opus-5",
     "agentgateway/claude-sonnet-5-5",
     "agentgateway/claude-opus-5-5",
-    "agentgateway/claude-haiku-5-5"
+    "agentgateway/claude-haiku-5-5",
+    "openrouter/openai/gpt-5.3-codex",
+    "openrouter/anthropic/claude-sonnet-5.5",
+    "openrouter/anthropic/claude-opus-5.5"
   ],
   "defaultThinkingLevel": "medium",
   "theme": "dark",
@@ -59,6 +60,18 @@
       },
       "agentgateway/claude-haiku-5-5": {
         "reserveTokens": 650000
+      },
+      "opencode-go/gpt-6-luna": {
+        "reserveTokens": 650000
+      },
+      "openrouter/openai/gpt-6-luna": {
+        "reserveTokens": 650000
+      },
+      "openrouter/anthropic/claude-sonnet-5.5": {
+        "reserveTokens": 650000
+      },
+      "openrouter/anthropic/claude-opus-5.5": {
+        "reserveTokens": 650000
       }
     }
   },
@@ -72,7 +85,7 @@
     "npm:@dietrichgebert/ponytail@5.3.2"
   ],
   "subagents": {
-    "defaultModel": "rwaltrpi/deepseek-v4.1-flash",
+    "defaultModel": "rwaltrpi/auto",
     "defaultSubagentOnlyExtensions": [
       "/var/home/rwaltr/.config/pi/agent/extensions/go-fallback.ts"
     ],
@@ -88,19 +101,19 @@
         "thinking": "low"
       },
       "researcher": {
-        "model": "rwaltrpi/kimi-k3",
+        "model": "rwaltrpi/gpt-6-luna",
         "thinking": "medium"
       },
       "background": {
-        "model": "rwaltrpi/kimi-k3",
+        "model": "rwaltrpi/gpt-6-luna",
         "thinking": "medium"
       },
       "worker": {
-        "model": "rwaltrpi/glm-5.3",
+        "model": "rwaltrpi/gpt-6-luna",
         "thinking": "medium"
       },
       "evidence-auditor": {
-        "model": "rwaltrpi/glm-5.3",
+        "model": "rwaltrpi/gpt-6-luna",
         "thinking": "medium"
       },
       "reviewer": {
@@ -124,7 +137,7 @@
   },
   "retry": {
     "enabled": true,
-    "maxRetries": 3,
+    "maxRetries": 5,
     "baseDelayMs": 1000
   },
   "editor": {
@@ -134,5 +147,6 @@
     "steeringMode": "one-at-a-time",
     "followUpMode": "one-at-a-time"
   },
-  "hideThinkingBlock": false
+  "hideThinkingBlock": false,
+  "httpIdleTimeoutMs": 120000
 }
