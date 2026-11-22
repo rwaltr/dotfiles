@@ -36,6 +36,24 @@ Ryan Walter (rwaltr) owns this. Linux daily driver, CLI-focused, container-first
 - Security-conscious: rootless containers, no secrets in git
 - Direct/practical: actionable commands, min explanation
 
+## Writing To Me
+
+I have worked in Kubernetes and infrastructure for years. Keep technical names as they are.
+Do not replace a known term with a simpler word. These rules shape the English only.
+
+- **Short sentences**: 20 words for a step, 25 for description. Split the sentence instead
+  of adding a clause to it.
+- **One idea per sentence**. Give one instruction in each step of a procedure.
+- **Active voice**: write "the router skips the parked provider", not "the parked provider
+  is skipped". Use the passive only when the actor is unknown.
+- **One term per concept**: choose check, verify, or confirm once and repeat it. Do not
+  rotate synonyms for the same action.
+- **No semicolons**. Write two sentences.
+- **Keep the hedge**: "may", "not verified", and "unclear" stay as they are. Do not
+  upgrade a guess to a fact.
+- **Copy tokens verbatim**: identifiers, paths, commands, and error strings.
+- **A list for three or more** steps or conditions.
+
 ## Changing Code
 
 - **Reuse and scope**: build the smallest complete change, but do not optimize for fewest
