@@ -1,0 +1,15 @@
+{
+  "enabled": false,
+  "sandboxUserShell": true,
+  "enableAccessRequestTool": false,
+  "permissionPromptTimeoutSeconds": 600,
+  "network": {
+    "allowedDomains": []
+  },
+  "filesystem": {
+    "denyRead": ["~"],
+    "allowRead": [".", "~/.local/bin", "~/.local/share/mise"],
+    "allowWrite": [".", "/tmp"],
+    "denyWrite": [".env", ".env.*", "*.pem", "*.key", ".git/config", ".git/hooks"]
+  }
+}

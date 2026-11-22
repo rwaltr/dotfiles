@@ -85,7 +85,8 @@
     "npm:@narumitw/pi-usage@0.69.3",
     "npm:@twkrash/pi-session-inspector@1.7.2",
     "npm:pi-context-view@0.8.4",
-    "npm:@juicesharp/rpiv-todo@2.15.0"
+    "npm:@juicesharp/rpiv-todo@2.15.0",
+    "npm:pi-sandbox@0.8.2"
   ],
   "subagents": {
     "defaultModel": "rwaltrpi/auto",
