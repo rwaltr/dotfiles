@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 process.env.XDG_STATE_HOME = mkdtempSync(join(tmpdir(), "go-fallback-"));
-const { CHAINS, MODELS, composeTier, heuristicTier, hintTier, isParked, parkFromTranscript, parkUntil } = await import("../../home/dot_config/private_pi/agent/extensions/go-fallback.ts");
+const { CHAINS, MODELS, composeTier, stuckInLoop, heuristicTier, hintTier, isParked, parkFromTranscript, parkUntil } = await import("../../home/dot_config/private_pi/agent/extensions/go-fallback.ts");
 
 test("heuristics decide the obvious prompts", () => {
 	assert.equal(heuristicTier("do it", "deep")?.by, "follow-up");
@@ -22,12 +22,12 @@ test("classifier reaches both ends of the ladder", () => {
 });
 
 test("composeTier: user turns re-decide, follow-ups stick, levels and failures override", () => {
-	const base = { level: "medium", failedTools: 0 } as const;
+	const base = { level: "medium", stuck: false } as const;
 	assert.equal(composeTier({ ...base, reason: "user", hint: { kind: "question", hard: 0 } }).tier, "quick"); // can go down
 	assert.equal(composeTier({ ...base, reason: "user" }).by, "level");
 	assert.equal(composeTier({ ...base, reason: "continuation", prevTier: "max" }).tier, "max");
 	assert.equal(composeTier({ ...base, reason: "user", level: "xhigh", hint: { kind: "question", hard: 0 } }).tier, "max");
-	assert.equal(composeTier({ ...base, reason: "user", heuristic: { tier: "quick", by: "heuristic" }, failedTools: 2 }).tier, "deep");
+	assert.equal(composeTier({ ...base, reason: "user", heuristic: { tier: "quick", by: "heuristic" }, stuck: true }).tier, "deep");
 });
 
 test("every tier ends on pay-as-you-go and reads images", () => {
@@ -61,4 +61,41 @@ test("a refused connection parks the provider for a minute, a quota error for it
 
 test("claude models fall back to Luna, never OpenRouter Claude", () => {
 	for (const id of ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"]) assert.equal(MODELS[id].fallback, "openai/gpt-6-luna");
+});
+
+// A tool result as Pi gives it to route(): only role, toolName, isError and content matter here.
+const result = (toolName: string, isError: boolean, text = "boom") =>
+	({ role: "toolResult", toolName, isError, content: [{ type: "text", text }] }) as any;
+const user = { role: "user", content: "go" } as any;
+
+test("stuckInLoop: three failures in a row from one tool", () => {
+	const bad = (n = 3) => Array.from({ length: n }, () => result("bash", true, "Traceback (most recent call last)"));
+	assert.equal(stuckInLoop([user, ...bad(3)]), true);
+	assert.equal(stuckInLoop([user, ...bad(2)]), false);
+});
+
+test("stuckInLoop: errors scattered through a long turn do not count", () => {
+	// Rule A (two errors anywhere) tripped on turns like this one. Success resets the run.
+	const messages = [user];
+	for (let i = 0; i < 20; i++) messages.push(result("bash", i % 3 === 0, "Traceback (most recent call last)"));
+	assert.equal(stuckInLoop(messages), false);
+});
+
+test("stuckInLoop: routine probing and self-corrected misses never count", () => {
+	const routine = [
+		result("bash", true, "(no output)\n\nCommand exited with code 1"),
+		result("read", true, "ENOENT: no such file or directory, access '/x'"),
+		result("edit", true, "Could not find edits[0] in /x. The oldText must match exactly"),
+		result("bash", true, "Command aborted"),
+		result("bash", true, "Command timed out after 30 seconds"),
+		result("ask_user_question", true, 'Validation failed for tool "ask_user_question"'),
+		result("subagent", true, "Tool subagent not found"),
+	];
+	for (const r of routine) assert.equal(stuckInLoop([user, r, r, r, r]), false, r.content[0].text);
+});
+
+test("stuckInLoop: a different tool breaks the run, and a new user turn resets it", () => {
+	const b = () => result("bash", true, "Traceback (most recent call last)");
+	assert.equal(stuckInLoop([user, b(), b(), result("edit", true, "EACCES: permission denied"), b()]), false);
+	assert.equal(stuckInLoop([user, b(), b(), user, b()]), false);
 });

@@ -14,8 +14,8 @@
  *
  * Tier choice is hybrid: free heuristics decide the obvious prompts, the
  * clef-flash classifier decides the rest, the thinking level is the fallback
- * (and `xhigh`/`max` force `max`, `off`/`minimal` cap at `quick`). Two failed
- * tool results raise a turn to `deep`. Tool follow-ups never switch model, so
+ * (and `xhigh`/`max` force `max`, `off`/`minimal` cap at `quick`). Three failures
+ * in a row from one tool raise a turn to `deep`. Tool follow-ups never switch model, so
  * the prompt cache holds; the tier only changes at a user turn.
  *
  * Pi does not retry quota errors (GoUsageLimitError etc.), so a spent
@@ -158,12 +158,49 @@ export function lastUserText(messages: readonly Message[]): string {
 	return content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n");
 }
 
-/** Failed tool results since the last user message: a turn that is going wrong. */
-export function failedToolResults(messages: readonly Message[]): number {
+/**
+ * Errors that are a normal step of work, not a sign of trouble. A check that finds nothing exits 1,
+ * a probe for a missing path fails, an edit that misses its text is retried with the right text,
+ * and a malformed call is rewritten. Measured on 2,511 turns: counting these tripped the old
+ * rule on 12.9% of turns, and 86% of those turns ended with a successful tool result anyway.
+ */
+const ROUTINE_ERROR =
+	/^\s*\(no output\)\s*Command exited with code 1\b|ENOENT|Could not find (edits\[|the exact text)|Validation failed for tool|Command aborted|Command timed out|unexpected EOF|Tool \S+ not found/i;
+
+const toolResultText = (message: Message): string => {
+	const content = (message as { content?: unknown }).content;
+	if (typeof content === "string") return content;
+	if (!Array.isArray(content)) return "";
+	return content.flatMap((b: { type?: string; text?: string }) => (b.type === "text" && b.text ? [b.text] : [])).join("\n");
+};
+
+/** This many failures in a row from one tool mean the turn is stuck in a loop. */
+const STUCK_RUN = 3;
+
+/**
+ * True when the current turn has STUCK_RUN failures in a row from the same tool.
+ * A success, a routine error, or a different tool ends the run. A new user message
+ * starts a new turn. Measured: this fires on 0.7% of turns, against 12.9% for
+ * "two errors anywhere in the turn", which mostly measured how long the turn was.
+ */
+export function stuckInLoop(messages: readonly Message[]): boolean {
 	const lastUser = messages.findLastIndex((message) => message.role === "user");
-	return messages
-		.slice(lastUser + 1)
-		.filter((message) => message.role === "toolResult" && (message as { isError?: boolean }).isError === true).length;
+	let run = 0;
+	let tool: string | undefined;
+	for (const message of messages.slice(lastUser + 1)) {
+		if (message.role !== "toolResult") continue;
+		const { toolName, isError } = message as { toolName?: string; isError?: boolean };
+		const real = isError === true && !ROUTINE_ERROR.test(toolResultText(message));
+		if (!real) {
+			run = 0;
+			tool = undefined;
+			continue;
+		}
+		run = toolName === tool ? run + 1 : 1;
+		tool = toolName;
+		if (run >= STUCK_RUN) return true;
+	}
+	return false;
 }
 
 /* ------------------------------------------------------------- deciding */
@@ -231,7 +268,8 @@ export interface ComposeInput {
 	heuristic?: { tier: Tier; by: DecidedBy };
 	/** Classifier answer; absent when skipped, failed, or unparsable. */
 	hint?: TierHint;
-	failedTools: number;
+	/** The turn is stuck in a loop, see stuckInLoop. */
+	stuck: boolean;
 }
 
 /** Pure tier decision. Only a user turn re-decides; everything else keeps the tier. */
@@ -248,7 +286,7 @@ export function composeTier(input: ComposeInput): { tier: Tier; by: DecidedBy } 
 	if (input.level === "xhigh" || input.level === "max") decided = { ...decided, tier: "max" };
 	if (input.level === "off" || input.level === "minimal") decided = { ...decided, tier: "quick" };
 
-	if (input.failedTools >= 2) decided = { ...decided, tier: higher(decided.tier, "deep") };
+	if (input.stuck) decided = { ...decided, tier: higher(decided.tier, "deep") };
 	return decided;
 }
 
@@ -339,7 +377,7 @@ export default function (pi: ExtensionAPI) {
 				prevTier: state.tier,
 				heuristic,
 				hint,
-				failedTools: failedToolResults(request.messages),
+				stuck: stuckInLoop(request.messages),
 			});
 
 			const next = (triedNext: string[]): AutoState => {
