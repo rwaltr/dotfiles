@@ -36,6 +36,15 @@ Ryan Walter (rwaltr) owns this. Linux daily driver, CLI-focused, container-first
 - Security-conscious: rootless containers, no secrets in git
 - Direct/practical: actionable commands, min explanation
 
+## Changing Code
+
+- **Bug fix**: grep every caller of the function you touch, then fix the root cause once
+  in the shared code rather than at each call site.
+- **Non-trivial logic** (a branch, a loop, a parser, money or security) leaves one small
+  test or an assert-based self-check behind. Trivial changes need none.
+- **Known limit**: a shortcut with a limit you are accepting gets a comment in the form
+  `shortcut: <the limit>, <when to upgrade>`.
+
 ## Common Patterns
 
 - Personal projects: full autonomy
