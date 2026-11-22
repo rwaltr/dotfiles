@@ -349,6 +349,32 @@ interface AutoState {
 
 const identity = (provider: string, id: string) => `${provider}/${id}`;
 
+/**
+ * Footer label for the routing decision: the tier, why it was picked, and the model that answered.
+ * Kept to one short line so it fits the status bar.
+ */
+export function routingLabel(input: {
+	tier: Tier;
+	by: DecidedBy;
+	stuck?: boolean;
+	answered: string;
+	fallback?: boolean;
+}): string {
+	const why = input.stuck ? "stuck" : input.by;
+	const arrow = input.fallback ? "↷" : "→";
+	return `auto ${input.tier}·${why} ${arrow} ${input.answered}`;
+}
+
+/** Show the decision in the footer. Silent in print and JSON modes, where there is no status bar. */
+export function showRoute(ctx: { hasUI?: boolean; ui?: { setStatus(key: string, text: string | undefined): void } }, text: string | undefined): void {
+	if (!ctx.hasUI) return;
+	try {
+		ctx.ui?.setStatus("auto", text);
+	} catch {
+		// A status write must never fail a request.
+	}
+}
+
 /** Registers `rwaltrpi/auto`, one virtual model per subscription id, and the quota resume. */
 export default function (pi: ExtensionAPI) {
 	pi.registerVirtualModel<AutoState>({
@@ -388,6 +414,7 @@ export default function (pi: ExtensionAPI) {
 			};
 
 			const chain = CHAINS[tier];
+			const stuck = stuckInLoop(request.messages);
 			const previous = request.previous?.model;
 			// Tool follow-ups keep the model that answered the turn, so the prompt cache holds.
 			if (
@@ -397,11 +424,13 @@ export default function (pi: ExtensionAPI) {
 				!isParked(previous.provider) &&
 				chain.some((c) => c.provider === previous.provider && c.id === previous.id)
 			) {
+				showRoute(ctx, routingLabel({ tier, by, stuck, answered: `${previous.provider}/${previous.id}` }));
 				return { model: previous, thinkingLevel: request.previous?.thinkingLevel ?? request.thinkingLevel, state: next([]) };
 			}
 
 			for (const link of chain) {
 				if (attempted.includes(identity(link.provider, link.id)) || isParked(link.provider)) continue;
+				showRoute(ctx, routingLabel({ tier, by, stuck, answered: identity(link.provider, link.id), fallback: link.provider === FALLBACK }));
 				return {
 					model: find(ctx, link.provider, link.id),
 					thinkingLevel: link.level ?? request.thinkingLevel,
@@ -411,6 +440,7 @@ export default function (pi: ExtensionAPI) {
 
 			// Everything parked or tried: the last link (pay-as-you-go) is the best bet.
 			const last = chain.at(-1)!;
+			showRoute(ctx, routingLabel({ tier, by, stuck, answered: identity(last.provider, last.id), fallback: true }));
 			return { model: find(ctx, last.provider, last.id), thinkingLevel: last.level ?? request.thinkingLevel, state: next(attempted) };
 		},
 	});
@@ -430,10 +460,16 @@ export default function (pi: ExtensionAPI) {
 					return { model: keep.model, thinkingLevel: keep.thinkingLevel ?? request.thinkingLevel };
 				}
 				const pick = request.failed || isParked(target.provider) ? { provider: FALLBACK, id: target.fallback } : { provider: target.provider, id };
+				if (pick.provider === FALLBACK) showRoute(ctx, `${id} ↷ ${pick.id}`);
 				return { model: find(ctx, pick.provider, pick.id), thinkingLevel: request.thinkingLevel };
 			},
 		});
 	}
+
+	// The footer line describes the auto selection, so drop it when another model is chosen.
+	pi.on("model_select", (event, ctx) => {
+		if (event.model.provider !== "rwaltrpi" || event.model.id !== "auto") showRoute(ctx, undefined);
+	});
 
 	// A quota error ends the run because Pi will not retry it. Park the provider,
 	// drop the failed reply from context, and continue; route() skips the parked provider.

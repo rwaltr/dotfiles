@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 process.env.XDG_STATE_HOME = mkdtempSync(join(tmpdir(), "go-fallback-"));
-const { CHAINS, MODELS, composeTier, stuckInLoop, heuristicTier, hintTier, isParked, parkFromTranscript, parkUntil } = await import("../../home/dot_config/private_pi/agent/extensions/go-fallback.ts");
+const { CHAINS, MODELS, composeTier, routingLabel, showRoute, stuckInLoop, heuristicTier, hintTier, isParked, parkFromTranscript, parkUntil } = await import("../../home/dot_config/private_pi/agent/extensions/go-fallback.ts");
 
 test("heuristics decide the obvious prompts", () => {
 	assert.equal(heuristicTier("do it", "deep")?.by, "follow-up");
@@ -98,4 +98,21 @@ test("stuckInLoop: a different tool breaks the run, and a new user turn resets i
 	const b = () => result("bash", true, "Traceback (most recent call last)");
 	assert.equal(stuckInLoop([user, b(), b(), result("edit", true, "EACCES: permission denied"), b()]), false);
 	assert.equal(stuckInLoop([user, b(), b(), user, b()]), false);
+});
+
+test("routingLabel names the tier, the reason, and the model that answered", () => {
+	assert.equal(routingLabel({ tier: "quick", by: "classifier", answered: "openai/gpt-6-luna" }), "auto quick·classifier → openai/gpt-6-luna");
+	assert.equal(routingLabel({ tier: "deep", by: "heuristic", stuck: true, answered: "agentgateway/claude-sonnet-5-5" }), "auto deep·stuck → agentgateway/claude-sonnet-5-5");
+	assert.equal(routingLabel({ tier: "quick", by: "sticky", answered: "openai/gpt-6-luna", fallback: true }), "auto quick·sticky ↷ openai/gpt-6-luna");
+});
+
+test("showRoute writes the footer only where a status bar exists", () => {
+	const calls: (string | undefined)[] = [];
+	const ctx = { hasUI: true, ui: { setStatus: (_key: string, text: string | undefined) => calls.push(text) } };
+	showRoute(ctx, "auto quick·heuristic → openai/gpt-6-luna");
+	assert.deepEqual(calls, ["auto quick·heuristic → openai/gpt-6-luna"]);
+	showRoute({ hasUI: false, ui: { setStatus: () => assert.fail("no status in print mode") } }, "x");
+	showRoute({ hasUI: true, ui: { setStatus: () => { throw new Error("no ui"); } } }, "x"); // must not throw
+	showRoute(ctx, undefined);
+	assert.equal(calls.at(-1), undefined);
 });
