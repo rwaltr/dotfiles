@@ -6,14 +6,24 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 process.env.XDG_STATE_HOME = mkdtempSync(join(tmpdir(), "go-fallback-"));
-const { CHAINS, MODELS, composeTier, routingLabel, showRoute, stuckInLoop, heuristicTier, hintTier, isParked, parkFromTranscript, parkUntil } = await import("../../home/dot_config/private_pi/agent/extensions/go-fallback.ts");
+const { CHAINS, MODELS, chainFor, contextTokens, composeTier, routingLabel, showRoute, stuckInLoop, heuristicTier, hintTier, isParked, parkFromTranscript, parkUntil } = await import("../../home/dot_config/private_pi/agent/extensions/go-fallback.ts");
 
 test("heuristics decide the obvious prompts", () => {
 	assert.equal(heuristicTier("do it", "deep")?.by, "follow-up");
-	assert.equal(heuristicTier("do it", "deep")?.tier, "deep");
+	assert.equal(heuristicTier("do it", "deep")?.tier, "work"); // a short reply never inherits deep
+	assert.equal(heuristicTier("merge it")?.tier, "work"); // mechanical commands do not need deep
+	assert.equal(heuristicTier("merge it")?.by, "heuristic");
 	assert.equal(heuristicTier("how many postgres clusters are we running?")?.tier, "quick");
 	assert.equal(heuristicTier("review the spec. and come up with a plan")?.tier, "deep");
 	assert.equal(heuristicTier("why is flux in the k8s cluster failing to work?"), undefined); // classifier's call
+});
+
+test("big context puts the subscription links first", () => {
+	assert.equal(chainFor("quick", 1_000)[0].provider, "opencode-go");
+	assert.equal(chainFor("quick", 250_000)[0].provider, "agentgateway");
+	assert.equal(chainFor("quick", 250_000).at(-1)!.provider, "openrouter"); // still ends pay-as-you-go
+	const msgs = [{ role: "user", content: "x".repeat(800_000) }] as any;
+	assert.ok(contextTokens(msgs) >= 200_000);
 });
 
 test("classifier reaches both ends of the ladder", () => {
@@ -36,7 +46,8 @@ test("every tier ends on pay-as-you-go and reads images", () => {
 
 test("quota errors park until the reported reset, persisted", () => {
 	const now = Date.now();
-	assert.equal(parkUntil("usage limit reached (5-hour, resets in 1h 14m)", now), now + 74 * 60_000 + 60_000);
+	assert.equal(parkUntil("usage limit reached (5-hour, resets in 1h 14m)", now), now + 60 * 60_000); // capped at one hour
+	assert.equal(parkUntil("usage limit reached (weekly, resets in 2d 0h)", now), now + 2 * 24 * 60 * 60_000 + 60_000); // long window honored
 	const err = {
 		role: "assistant",
 		provider: "opencode-go",
@@ -59,8 +70,8 @@ test("a refused connection parks the provider for a minute, a quota error for it
 	assert.deepEqual(parkFromTranscript([flaky], now), []); // a plain 5xx is Pi's retry, not a park
 });
 
-test("claude models fall back to Luna, never OpenRouter Claude", () => {
-	for (const id of ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"]) assert.equal(MODELS[id].fallback, "openai/gpt-6-luna");
+test("claude models fall back to DeepSeek, never OpenRouter Claude", () => {
+	for (const id of ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"]) assert.equal(MODELS[id].fallback, "deepseek/deepseek-v4.1-flash");
 });
 
 // A tool result as Pi gives it to route(): only role, toolName, isError and content matter here.

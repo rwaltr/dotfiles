@@ -7,10 +7,12 @@
  *
  * Also registers `rwaltrpi/auto`, which picks a tier on every user turn:
  *
- *   quick  deepseek-v4.1-flash (Go)  -> OpenRouter twin
- *   work   gpt-6-luna (Go)           -> OpenRouter twin
- *   deep   claude-sonnet-5-5 (sub)   -> gpt-6-luna @high (Go, then OpenRouter)
- *   max    claude-opus-5-5 (sub)     -> sonnet (sub) -> gpt-6-luna @xhigh
+ *   quick  deepseek-v4.1-flash (Go)  -> haiku (sub) -> OpenRouter twin
+ *   work   deepseek-v4.1-flash (Go)  -> sonnet (sub) -> OpenRouter twin
+ *   deep   claude-sonnet-5-5 (sub)   -> deepseek-v4.1-flash @high (Go, then OpenRouter)
+ *   max    claude-opus-5-5 (sub)     -> sonnet (sub) -> deepseek-v4.1-flash @xhigh
+ *
+ * A context of 200k tokens or more moves Claude subscription links ahead of Go and OpenRouter.
  *
  * Tier choice is hybrid: free heuristics decide the obvious prompts, the
  * clef-flash classifier decides the rest, the thinking level is the fallback
@@ -41,12 +43,11 @@ export const MODELS: Record<string, { provider: string; fallback: string }> = {
 	"deepseek-v4.1-flash": { provider: "opencode-go", fallback: "deepseek/deepseek-v4.1-flash" },
 	"deepseek-v4-pro": { provider: "opencode-go", fallback: "deepseek/deepseek-v4-pro" },
 	"kimi-k3": { provider: "opencode-go", fallback: "moonshotai/kimi-k3" },
-	"gpt-6-luna": { provider: "opencode-go", fallback: "openai/gpt-6-luna" },
 	// Claude Code, through agentgateway's cliproxyapi aliases. A spent subscription drops to
-	// Luna, never to OpenRouter's Claude (about 15-30x the price per turn).
-	"claude-sonnet-5-5": { provider: "agentgateway", fallback: "openai/gpt-6-luna" },
-	"claude-opus-5-5": { provider: "agentgateway", fallback: "openai/gpt-6-luna" },
-	"claude-haiku-5-5": { provider: "agentgateway", fallback: "openai/gpt-6-luna" },
+	// DeepSeek, never to OpenRouter's Claude.
+	"claude-sonnet-5-5": { provider: "agentgateway", fallback: "deepseek/deepseek-v4.1-flash" },
+	"claude-opus-5-5": { provider: "agentgateway", fallback: "deepseek/deepseek-v4.1-flash" },
+	"claude-haiku-5-5": { provider: "agentgateway", fallback: "deepseek/deepseek-v4.1-flash" },
 };
 
 /* ------------------------------------------------------------------ tiers */
@@ -64,24 +65,49 @@ interface Link {
 export const CHAINS: Record<Tier, Link[]> = {
 	quick: [
 		{ provider: "opencode-go", id: "deepseek-v4.1-flash" },
+		{ provider: "agentgateway", id: "claude-haiku-5-5" },
 		{ provider: FALLBACK, id: "deepseek/deepseek-v4.1-flash" },
 	],
 	work: [
-		{ provider: "opencode-go", id: "gpt-6-luna" },
-		{ provider: FALLBACK, id: "openai/gpt-6-luna" },
+		{ provider: "opencode-go", id: "deepseek-v4.1-flash" },
+		{ provider: "agentgateway", id: "claude-sonnet-5-5" },
+		{ provider: FALLBACK, id: "deepseek/deepseek-v4.1-flash" },
 	],
 	deep: [
 		{ provider: "agentgateway", id: "claude-sonnet-5-5" },
-		{ provider: "opencode-go", id: "gpt-6-luna", level: "high" },
-		{ provider: FALLBACK, id: "openai/gpt-6-luna", level: "high" },
+		{ provider: "opencode-go", id: "deepseek-v4.1-flash", level: "high" },
+		{ provider: FALLBACK, id: "deepseek/deepseek-v4.1-flash", level: "high" },
 	],
 	max: [
 		{ provider: "agentgateway", id: "claude-opus-5-5" },
 		{ provider: "agentgateway", id: "claude-sonnet-5-5" },
-		{ provider: "opencode-go", id: "gpt-6-luna", level: "xhigh" },
-		{ provider: FALLBACK, id: "openai/gpt-6-luna", level: "xhigh" },
+		{ provider: "opencode-go", id: "deepseek-v4.1-flash", level: "xhigh" },
+		{ provider: FALLBACK, id: "deepseek/deepseek-v4.1-flash", level: "xhigh" },
 	],
 };
+
+/**
+ * At or above this many context tokens, Claude subscription links go ahead of Go and OpenRouter.
+ * Compaction starts near 300k, so a session lands back under this line after it runs.
+ * shortcut: one fixed line, tune it from the dashboard if Claude quota drains too fast.
+ */
+const BIG_CONTEXT_TOKENS = 200_000;
+const SUBSCRIPTION_PROVIDER = "agentgateway";
+
+/** Context size of a request: the last billed prompt, else a rough 4 chars per token. */
+export function contextTokens(messages: readonly Message[]): number {
+	const lastAssistant = messages.findLast((m) => m.role === "assistant" && (m as { usage?: unknown }).usage);
+	const usage = (lastAssistant as { usage?: { input?: number; cacheRead?: number; cacheWrite?: number } } | undefined)?.usage;
+	if (usage) return (usage.input ?? 0) + (usage.cacheRead ?? 0) + (usage.cacheWrite ?? 0);
+	return Math.ceil(JSON.stringify(messages).length / 4);
+}
+
+/** The chain for a tier. A big context moves the subscription links ahead of the metered ones. */
+export function chainFor(tier: Tier, tokens: number): Link[] {
+	const chain = CHAINS[tier];
+	if (tokens < BIG_CONTEXT_TOKENS) return chain;
+	return [...chain.filter((l) => l.provider === SUBSCRIPTION_PROVIDER), ...chain.filter((l) => l.provider !== SUBSCRIPTION_PROVIDER)];
+}
 
 export const LADDER: Tier[] = ["quick", "work", "deep", "max"];
 const rank = (tier: Tier) => LADDER.indexOf(tier);
@@ -90,6 +116,11 @@ const higher = (a: Tier, b: Tier) => (rank(a) >= rank(b) ? a : b);
 const CLASSIFIER = { provider: FALLBACK, id: "cloudflare/clef-flash" };
 /** Default park when the error carries no reset time; one cheap probe per window. */
 const PARK_MS = 30 * 60_000;
+/** Longest park for a 5-hour or unlabeled limit. A spent window is probed again each hour. */
+const PARK_MAX_MS = 60 * 60_000;
+/** Weekly and monthly limits report a real reset; honor it, up to this. Probing hourly would only fail. */
+const PARK_LONG_MAX_MS = 32 * 24 * 60 * 60_000;
+const LONG_WINDOW = /\((?:weekly|monthly)\b/i;
 /** A provider that refuses or times out connecting is skipped briefly, not for the whole turn. */
 const OUTAGE_MS = 60_000;
 const OUTAGE_ERROR = /ECONNREFUSED|ECONNRESET|connection refused|UND_ERR_CONNECT_TIMEOUT|Connect Timeout/i;
@@ -106,19 +137,21 @@ const QUOTA_ERROR =
 
 const parkFile = () => join(process.env.XDG_STATE_HOME || join(homedir(), ".local", "state"), "pi", "parked.json");
 
-function loadParked(): Record<string, number> {
+/** Reads the park file and drops expired entries, so a stale park never lingers. */
+function loadParked(now = Date.now()): Record<string, number> {
 	try {
-		return JSON.parse(readFileSync(parkFile(), "utf8"));
+		const all: Record<string, number> = JSON.parse(readFileSync(parkFile(), "utf8"));
+		return Object.fromEntries(Object.entries(all).filter(([, until]) => until > now));
 	} catch {
 		return {};
 	}
 }
 
-export const isParked = (provider: string, now = Date.now()) => (loadParked()[provider] ?? 0) > now;
+export const isParked = (provider: string, now = Date.now()) => (loadParked(now)[provider] ?? 0) > now;
 
 /** Parks a provider; returns true when it was not parked before. */
 export function park(provider: string, until: number, now = Date.now()): boolean {
-	const parked = loadParked();
+	const parked = loadParked(now);
 	const fresh = (parked[provider] ?? 0) <= now;
 	parked[provider] = Math.max(parked[provider] ?? 0, until);
 	const file = parkFile();
@@ -132,7 +165,8 @@ export function park(provider: string, until: number, now = Date.now()): boolean
 export function parkUntil(errorMessage: string, now = Date.now()): number {
 	const m = /resets? in\s*(?:(\d+)\s*d)?\s*(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?/i.exec(errorMessage);
 	const ms = m ? ((+(m[1] ?? 0) * 24 + +(m[2] ?? 0)) * 60 + +(m[3] ?? 0)) * 60_000 : 0;
-	return now + (ms > 0 ? ms + 60_000 : PARK_MS);
+	const cap = LONG_WINDOW.test(errorMessage) ? PARK_LONG_MAX_MS : PARK_MAX_MS;
+	return now + Math.min(ms > 0 ? ms + 60_000 : PARK_MS, cap);
 }
 
 /** Park providers whose quota or outage error is in the tail of the transcript; returns the newly parked ones. */
@@ -215,16 +249,23 @@ export type DecidedBy = "heuristic" | "follow-up" | "classifier" | "level" | "st
 
 /** Words that mean the turn needs judgment, not lookup. */
 const DEEP_WORDS =
-	/\b(plan|design|architect\w*|review|audit|spec|refactor\w*|migrat\w*|investigat\w*|root.?cause|troubleshoot\w*|debug\w*|compare|evaluate|research)\b/i;
-const LOOKUP = /^(what|whats|what's|where|which|who|when|how many|how much|list|show|is|are|does|do|can|check)\b/i;
+	/\b(plan|design|architect\w*|(?<!\b(?:the|a|for|at|its|their|my|your)\s)review|audit|spec|refactor\w*|migrat\w*|investigat\w*|root.?cause|troubleshoot\w*|debug\w*|compare|evaluate|research)\b/i;
+/** Design questions in plain words; measured on prompts the classifier sent to `deep`. */
+const DEEP_PHRASES = /\b(what it would take|would fit|how to set up|use cases?|options|trade-?offs?|pivot)\b/i;
+/** Short mechanical commands: reliable model, no deep reasoning. `deep` carried these over by follow-up. */
+const MECHANICAL = /^(merge|push|commit|continue|allowed|approve\w*)\b/i;
+const MECHANICAL_CHARS = 60;
+const LOOKUP = /^(what|whats|what's|where|which|who|when|how|hmm|nvm|reply|list|show|is|are|does|do|can|check)\b/i;
 /** At or below this, a prompt with an earlier tier is a follow-up ("yes", "do it"). */
 const FOLLOW_UP_CHARS = 25;
 
 /** Free, instant tier for the obvious prompts; undefined hands the prompt to the classifier. */
 export function heuristicTier(text: string, prevTier?: Tier): { tier: Tier; by: DecidedBy } | undefined {
 	const t = text.trim();
-	if (t.length <= FOLLOW_UP_CHARS && prevTier) return { tier: prevTier, by: "follow-up" };
-	if (t.length >= 30 && DEEP_WORDS.test(t)) return { tier: "deep", by: "heuristic" };
+	if (t.length <= MECHANICAL_CHARS && MECHANICAL.test(t)) return { tier: "work", by: "heuristic" };
+	// A follow-up inherits the earlier tier, but never above `work`; a short reply is not deep work.
+	if (t.length <= FOLLOW_UP_CHARS && prevTier) return { tier: rank(prevTier) > rank("work") ? "work" : prevTier, by: "follow-up" };
+	if (t.length >= 30 && (DEEP_WORDS.test(t) || DEEP_PHRASES.test(t))) return { tier: "deep", by: "heuristic" };
 	if (t.length < 120 && LOOKUP.test(t) && !/https?:\/\//.test(t)) return { tier: "quick", by: "heuristic" };
 	return undefined;
 }
@@ -237,7 +278,7 @@ export function hintTier(hint: TierHint): Tier {
 			return hint.hard >= 2.6 ? "max" : hint.hard >= 1.6 ? "deep" : "work";
 		case "debug":
 		case "implement":
-			return hint.hard >= 2.6 ? "max" : hint.hard >= 1.6 ? "deep" : hint.hard >= 0.8 ? "work" : "quick";
+			return hint.hard >= 2.6 ? "max" : hint.hard >= 1.6 ? "deep" : hint.hard >= 1.2 ? "work" : "quick";
 		default:
 			return hint.hard >= 2.4 ? "deep" : hint.hard >= 1.2 ? "work" : "quick";
 	}
@@ -413,7 +454,7 @@ export default function (pi: ExtensionAPI) {
 				return same(candidate) === same(state) ? state : candidate;
 			};
 
-			const chain = CHAINS[tier];
+			const chain = chainFor(tier, contextTokens(request.messages));
 			const stuck = stuckInLoop(request.messages);
 			const previous = request.previous?.model;
 			// Tool follow-ups keep the model that answered the turn, so the prompt cache holds.
