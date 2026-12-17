@@ -164,12 +164,12 @@ env = { TEST_TARGET = "bluefin" }
 run = "bats tests/image/"
 
 [tasks.test]
-description = "Lint + unit tests (fast)"
-depends = ["lint", "test:unit"]
+description = "Lint + unit + pi tests (fast)"
+depends = ["lint", "test:unit", "test:pi"]
 
 [tasks."test:all"]
-description = "Full suite: lint + unit + all image targets"
-depends = ["lint", "test:unit", "test:image"]
+description = "Full suite: lint + unit + pi + all image targets"
+depends = ["lint", "test:unit", "test:pi", "test:image"]
 
 [env]
 # Ensure local bin is in PATH for chezmoi-installed scripts
