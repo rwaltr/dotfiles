@@ -117,7 +117,7 @@ a TTY, then runs `flatpak run <app-id>`. Each symlink name needs a matching
 ├── mise.toml                            # Dev tools + lint/format/test tasks
 ├── tests/                               # bats unit tests, pi tests, image tests, Containerfile
 ├── install.sh                           # Bootstrap installer
-└── .github/                             # renovate.json5 + renovate workflow (legacy GitHub CI)
+└── .renovaterc.json5                    # Renovate config (Forgejo renovate-operator)
 ```
 
 ## Key Technologies & Tools

@@ -1,0 +1,23 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  // Renovate runs against git.waltr.tech via the in-cluster renovate-operator
+  // (discovery rwaltr/* in home-ops). Platform, git author and repo list are
+  // set by the operator, not here.
+  extends: [":enableRenovate", ":semanticCommits"],
+  suppressNotifications: ["prIgnoreNotification"],
+  rebaseWhen: "conflicted",
+  packageRules: [
+    {
+      matchUpdateTypes: ["major"],
+      semanticCommitType: "feat!",
+    },
+    {
+      matchUpdateTypes: ["minor"],
+      semanticCommitType: "feat",
+    },
+    {
+      matchUpdateTypes: ["patch"],
+      semanticCommitType: "fix",
+    },
+  ],
+}
