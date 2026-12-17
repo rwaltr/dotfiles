@@ -2,22 +2,22 @@
 
 # Make Enter navigate into dirs (like l) instead of dispatching to opener
 [[mgr.prepend_keymap]]
-on  = "<Enter>"
+on = "<Enter>"
 run = "enter"
 desc = "Enter the child directory, or open the file"
 
 # tv.yazi — television integration
 [[mgr.prepend_keymap]]
-on  = "<C-t>"
+on = "<C-t>"
 run = "plugin tv"
 desc = "Jump to a file via television"
 
 [[mgr.prepend_keymap]]
-on  = "<C-g>"
+on = "<C-g>"
 run = "plugin tv dirs"
 desc = "Jump to a directory via television"
 
 [[mgr.prepend_keymap]]
-on  = "<C-f>"
+on = "<C-f>"
 run = "plugin tv text"
 desc = "Open files using neovim and jump to where the string is located"

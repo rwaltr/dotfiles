@@ -82,16 +82,33 @@ fallback_channel = "files"
 "env" = ["export", "unset"]
 "dirs" = ["cd", "ls", "rmdir", "z"]
 "files" = [
-  "cat", "less", "head", "tail",
-  "vim", "nvim", "bat",
-  "cp", "mv", "rm", "touch",
-  "chmod", "chown", "ln",
-  "tar", "zip", "unzip", "gzip",
+  "cat",
+  "less",
+  "head",
+  "tail",
+  "vim",
+  "nvim",
+  "bat",
+  "cp",
+  "mv",
+  "rm",
+  "touch",
+  "chmod",
+  "chown",
+  "ln",
+  "tar",
+  "zip",
+  "unzip",
+  "gzip",
 ]
 "git-diff" = ["git add", "git restore"]
 "git-branch" = [
-  "git checkout", "git branch", "git merge",
-  "git rebase", "git pull", "git push",
+  "git checkout",
+  "git branch",
+  "git merge",
+  "git rebase",
+  "git pull",
+  "git push",
 ]
 "git-log" = ["git log", "git show"]
 "git-repos" = ["nvim", "code"]

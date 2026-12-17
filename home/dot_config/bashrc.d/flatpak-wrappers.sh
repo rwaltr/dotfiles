@@ -1,4 +1,5 @@
 # flatpak-wrappers.sh — thin shell aliases for managed flatpak apps
+# shellcheck shell=bash
 # Uses the shared standalone helper: ~/.local/bin/flatpak_wrapper
 
 _flatpak_wrap() {
