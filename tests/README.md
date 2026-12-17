@@ -26,26 +26,26 @@ mise run test:all
 ### Layer 1: Unit Tests (`mise run test:unit`)
 
 Runs in a Fedora 44 container via podman for consistent tool availability.
-Uses **bats-core**. 145 tests.
+Uses **bats-core**. 144 tests.
 
 | File | Tests | What it covers |
 |---|---|---|
 | `atuin.bats` | 2 | Atuin config TOML validity |
 | `bash.bats` | 5 | Bash syntax, bashrc.d sourcing |
 | `chezmoi.bats` | 7 | Chezmoi structure, doctor, managed files |
-| `configs.bats` | 5 | mise.toml, sops.yaml, externals, install.sh |
+| `configs.bats` | 4 | mise.toml, externals, install.sh |
 | `fish.bats` | 5 | Fish syntax, conf.d, functions |
 | `foot.bats` | 2 | foot terminal config validity |
-| `interactive.bats` | 20 | Bash aliases/env, fish features, cross-shell consistency |
+| `interactive.bats` | 19 | Bash aliases/env, fish features, cross-shell consistency |
 | `neovim.bats` | 8 | Lua syntax, headless startup, lazy.lua, plugins |
 | `niri.bats` | 7 | KDL entrypoint, local.kdl, DMS overlay, keybindings, layout, outputs |
 | `nushell.bats` | 1 | Syntax check (skips if nu not installed) |
-| `scripts.bats` | 31 | Script template rendering + syntax + conditional logic + bin helpers |
-| `security.bats` | 6 | No leaked secrets in source |
+| `scripts.bats` | 34 | Script template rendering + syntax + conditional logic + bin helpers |
+| `security.bats` | 5 | No leaked secrets in source |
 | `starship.bats` | 7 | TOML valid, palette, bash/fish integration |
 | `systemd.bats` | 5 | Unit sections, ExecStart, timer schedules |
 | `television.bats` | 3 | Config + cable channel TOML validity |
-| `templates.bats` | 14 | All .tmpl files render, content validation |
+| `templates.bats` | 13 | All .tmpl files render, content validation |
 | `tools.bats` | 14 | bat, mpv, containers, go, kube, bisync, resticprofile |
 | `yazi.bats` | 3 | All 3 TOML configs valid |
 

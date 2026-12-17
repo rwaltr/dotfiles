@@ -70,7 +70,7 @@ stylua --check home/dot_config/nvim/
 
 [tasks."lint:yaml"]
 description = "Lint YAML files"
-run = "yamllint home/.chezmoiexternal.yaml .sops.yaml"
+run = "yamllint home/.chezmoiexternal.yaml"
 
 [tasks."lint:toml"]
 description = "Check and format TOML files"

@@ -40,14 +40,3 @@ setup() {
   found=$(find "$HOME_SRC" -name '.env' -not -name '*.tmpl' -type f 2>/dev/null || true)
   [ -z "$found" ]
 }
-
-@test "sops-encrypted files are actually encrypted" {
-  # Any file referenced by .sops.yaml should contain sops metadata if it exists
-  if [ -f "$HOME_SRC/dot_config/sops/age/private_keys.txt.tmpl" ]; then
-    # Template files are ok - they pull from 1password at apply time
-    # Just make sure there's no plaintext age key
-    local found
-    found=$(grep -l 'AGE-SECRET-KEY-' "$HOME_SRC/dot_config/sops/age/private_keys.txt.tmpl" 2>/dev/null || true)
-    [ -z "$found" ]
-  fi
-}

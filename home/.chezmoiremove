@@ -9,6 +9,7 @@
 .config/fish/functions/battlestationctl.fish
 .config/mango
 .config/nvim/lua/plugins/ai.lua
+.config/sops
 .config/wezterm
 .local/bin/gamingctl
 .local/bin/virtcontainerctl

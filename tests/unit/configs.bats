@@ -18,11 +18,6 @@ setup() {
   [ "$status" -eq 0 ]
 }
 
-@test ".sops.yaml is valid YAML" {
-  run yamllint -d relaxed "$REPO_ROOT/.sops.yaml"
-  [ "$status" -eq 0 ]
-}
-
 @test ".chezmoiexternal.yaml is valid YAML" {
   local ext="$CHEZMOI_SOURCE/.chezmoiexternal.yaml"
   [ -f "$ext" ] || skip "no .chezmoiexternal.yaml"

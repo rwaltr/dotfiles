@@ -89,14 +89,6 @@ setup() {
   [[ "$rendered" == *"$hostname"* ]]
 }
 
-@test "template: sops/age renders without secrets" {
-  # This template is conditional on .personal — either way it should render
-  # and must NOT contain plaintext AGE-SECRET-KEY
-  run chezmoi execute-template < "$HOME_SRC/dot_config/sops/age/private_keys.txt.tmpl"
-  [ "$status" -eq 0 ]
-  [[ "$output" != *"AGE-SECRET-KEY-"* ]]
-}
-
 @test "template: fish completions render or gracefully empty" {
   # These use lookPath + output — if tool exists, renders completions; otherwise empty
   local failed=0
