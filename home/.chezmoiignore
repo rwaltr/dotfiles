@@ -1,12 +1,10 @@
 {{- if .headless }}
-.config/wezterm
 .config/mpv
 {{- end }}
 # Yazi package.toml is managed by `ya pkg` — don't overwrite
 .config/yazi/package.toml
 
 # DMS (matugen) generated theme files — written at runtime by desktop
-.config/wezterm/colors/dank-theme.toml
 .config/nvim/lua/plugins/dankcolors.lua
 .config/bottom/bottom.toml
 .config/gitui/theme.ron
@@ -21,8 +19,6 @@
 {{- if not .personal }}
 .local/bin/auto-bisync
 .local/bin/restic-setup-creds
-.local/bin/gamingctl
-.local/bin/virtcontainerctl
 .config/systemd/user/bisync@.service
 .config/bisync
 .config/resticprofile
