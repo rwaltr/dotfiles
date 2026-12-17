@@ -93,13 +93,6 @@ setup() {
   [ "$status" -eq 0 ]
 }
 
-@test "bash: flatpak-wrappers sources without error" {
-  run bash --norc --noprofile -c '
-    source "'"$HOME_SRC"'/dot_config/bashrc.d/flatpak-wrappers.sh"
-  '
-  [ "$status" -eq 0 ]
-}
-
 @test "bash: extras sets MANPAGER" {
   run bash --norc --noprofile -c '
     source "'"$HOME_SRC"'/dot_config/bashrc.d/extras.sh"

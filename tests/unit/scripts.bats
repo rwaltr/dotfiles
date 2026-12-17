@@ -245,3 +245,54 @@ STUB
   [[ "$output" == *"--wayland-app-id=pip"* ]]
   [[ "$output" == *"video.mkv"* ]]
 }
+
+@test "script: flatpak_wrapper maps a symlink name to its app id" {
+  local tmpbin
+  tmpbin=$(mktemp -d)
+  cat > "$tmpbin/flatpak" <<'STUB'
+#!/usr/bin/env bash
+[ "$1" = info ] && exit 0
+printf '%s\n' "$@"
+STUB
+  chmod +x "$tmpbin/flatpak"
+  cp "$HOME_SRC/dot_local/bin/executable_flatpak_wrapper" "$tmpbin/flatpak_wrapper"
+  chmod +x "$tmpbin/flatpak_wrapper"
+  ln -s flatpak_wrapper "$tmpbin/firefox"
+
+  run env PATH="$tmpbin:$PATH" "$tmpbin/firefox" --new-tab https://example.com
+  rm -rf "$tmpbin"
+
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"run"* ]]
+  [[ "$output" == *"org.mozilla.firefox"* ]]
+  [[ "$output" == *"--new-tab"* ]]
+  [[ "$output" == *"https://example.com"* ]]
+}
+
+@test "script: flatpak_wrapper takes an explicit app id" {
+  local tmpbin
+  tmpbin=$(mktemp -d)
+  cat > "$tmpbin/flatpak" <<'STUB'
+#!/usr/bin/env bash
+[ "$1" = info ] && exit 0
+printf '%s\n' "$@"
+STUB
+  chmod +x "$tmpbin/flatpak"
+
+  run env PATH="$tmpbin:$PATH" bash "$HOME_SRC/dot_local/bin/executable_flatpak_wrapper" io.mpv.Mpv video.mkv
+  rm -rf "$tmpbin"
+
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"run"* ]]
+  [[ "$output" == *"io.mpv.Mpv"* ]]
+  [[ "$output" == *"video.mkv"* ]]
+}
+
+@test "script: every flatpak_wrapper app name has a symlink shim" {
+  local wrapper="$HOME_SRC/dot_local/bin/executable_flatpak_wrapper"
+  local names shims
+  names=$(grep -oE '^\s+\[[a-z]+\]=' "$wrapper" | tr -d '[]=\t' | sort)
+  shims=$(ls "$HOME_SRC/dot_local/bin" | sed -n 's/^symlink_//p' | sort)
+  [ -n "$names" ]
+  [ "$names" = "$shims" ]
+}

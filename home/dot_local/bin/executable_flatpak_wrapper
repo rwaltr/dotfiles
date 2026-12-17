@@ -3,35 +3,59 @@
 #
 # Usage:
 #   flatpak_wrapper <app-id> [args...]
+#   <name> [args...]   via a symlink in ~/.local/bin (firefox, obsidian, ...)
+#
+# A symlink name takes the app id from the table below, so the same wrapper
+# works in fish, bash, nushell and GUI launchers alike.
 
 set -euo pipefail
 
-if [[ $# -lt 1 ]]; then
-  echo "Usage: flatpak_wrapper <app-id> [args...]" >&2
-  exit 2
+# symlink name → flatpak app id
+declare -A APP_IDS=(
+	[obsidian]=md.obsidian.Obsidian
+	[thunderbird]=org.mozilla.thunderbird_esr
+	[firefox]=org.mozilla.firefox
+	[brave]=com.brave.Browser
+	[inkscape]=org.inkscape.Inkscape
+	[freecad]=org.freecad.FreeCAD
+	[vesktop]=dev.vencord.Vesktop
+	[lutris]=net.lutris.Lutris
+	[zed]=dev.zed.Zed
+	[mpv]=io.mpv.Mpv
+	[libreoffice]=org.libreoffice.LibreOffice
+	[orcaslicer]=io.github.softfever.OrcaSlicer
+)
+
+name=$(basename "$0")
+if [[ -n ${APP_IDS[$name]:-} ]]; then
+	app_id=${APP_IDS[$name]}
+else
+	if [[ $# -lt 1 ]]; then
+		echo "Usage: flatpak_wrapper <app-id> [args...]" >&2
+		exit 2
+	fi
+	app_id=$1
+	shift
 fi
 
 if ! command -v flatpak >/dev/null 2>&1; then
-  echo "flatpak_wrapper: flatpak is not installed" >&2
-  exit 127
+	echo "flatpak_wrapper: flatpak is not installed" >&2
+	exit 127
 fi
 
-app_id="$1"
-shift
-
 if ! flatpak info "$app_id" >/dev/null 2>&1; then
-  if [[ -t 0 ]]; then
-    echo "flatpak: $app_id is not installed." >&2
-    read -r -p "Install now? [y/N] " answer
-    if [[ "$answer" =~ ^[Yy] ]]; then
-      flatpak install --system --or-update flathub "$app_id"
-    else
-      exit 1
-    fi
-  else
-    echo "flatpak: $app_id is not installed (non-interactive, skipping)" >&2
-    exit 1
-  fi
+	if [[ -t 0 ]]; then
+		echo "flatpak: $app_id is not installed." >&2
+		read -r -p "Install now? [y/N] " answer
+		if [[ "$answer" =~ ^[Yy]$ ]]; then
+			flatpak install --system --or-update flathub "$app_id"
+		else
+			exit 1
+		fi
+	else
+		echo "flatpak: $app_id is not installed (non-interactive, skipping)" >&2
+		exit 1
+	fi
 fi
 
 exec flatpak run "$app_id" "$@"
