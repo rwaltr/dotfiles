@@ -144,8 +144,10 @@ rwaltrctl flatpaks sync-now
 
 1. **Homebrew install step is skipped in `chezmoi apply`** (`run_once_before_10`) — use `rwaltrctl brew install-homebrew`
 2. **Installs Tailscale** (`run_once_before_20`) — via official install script, skipped if present or ephemeral
-3. **Brew bundle step is skipped in `chezmoi apply`** (`run_always_after_30`) — curate via `Brewfile` + `Brewfile.custom`, then run `rwaltrctl brew sync-now`
-4. **Flatpak step is skipped in `chezmoi apply`** (`run_always_after_35`) — curate via `flatpaks.txt` + `flatpaks.custom.txt`, then run `rwaltrctl flatpaks sync-now` explicitly
+3. **Brew bundle step is skipped in `chezmoi apply`** (`run_always_after_30`) — curate via
+   `Brewfile` + `Brewfile.custom`, then run `rwaltrctl brew sync-now`
+4. **Flatpak step is skipped in `chezmoi apply`** (`run_always_after_35`) — curate via
+   `flatpaks.txt` + `flatpaks.custom.txt`, then run `rwaltrctl flatpaks sync-now` explicitly
 5. **Installs OrcaSlicer** (`run_always_after_36`) — personal machines; version-checked, flatpak bundle
 6. **Runs `mise install`** (`run_onchange_after_50`) — installs all tools in `~/.config/mise/config.toml`
 7. **Reloads systemd** (`run_always_after_99`) — picks up new/changed user units
@@ -601,7 +603,6 @@ rwaltrctl bisync add documents \
   --key-file "$HOME/.ssh/id_ed25519" \
   --remote-path "/var/tank/home/rwaltr/Documents"
 ```
-
 
 ## 🤔 Design Choices
 
