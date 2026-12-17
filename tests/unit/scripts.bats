@@ -201,3 +201,47 @@ EOF
   actual=$(find "$HOME_SRC/.chezmoiscripts" -name '*.tmpl' -type f | wc -l)
   [ "$actual" -eq "$expected" ]
 }
+
+# --- Standalone helpers in dot_local/bin ---
+
+@test "script: memini-model-fetch is valid bash" {
+  bash -n "$HOME_SRC/dot_local/bin/executable_memini-model-fetch"
+}
+
+@test "script: memini-model-fetch manifest is well formed" {
+  local f="$HOME_SRC/dot_local/bin/executable_memini-model-fetch"
+  grep -qE '^REV="[0-9a-f]{40}"$' "$f"
+  local count=0
+  while read -r path kind want; do
+    [ -n "$path" ] || continue
+    count=$((count + 1))
+    case "$kind" in
+      sha256) [[ "$want" =~ ^[0-9a-f]{64}$ ]] || { echo "bad sha256: $path" >&2; return 1; } ;;
+      blob) [[ "$want" =~ ^[0-9a-f]{40}$ ]] || { echo "bad blob: $path" >&2; return 1; } ;;
+      *) echo "unknown kind $kind for $path" >&2; return 1 ;;
+    esac
+  done < <(awk '/^MANIFEST="/{flag=1;next} /^"$/{flag=0} flag' "$f")
+  [ "$count" -gt 0 ]
+}
+
+@test "script: mpvpip is valid bash" {
+  bash -n "$HOME_SRC/dot_local/bin/executable_mpvpip"
+}
+
+@test "script: mpvpip forwards args to flatpak mpv as app-id pip" {
+  local tmpbin
+  tmpbin=$(mktemp -d)
+  cat > "$tmpbin/flatpak" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$@"
+STUB
+  chmod +x "$tmpbin/flatpak"
+
+  run env PATH="$tmpbin:$PATH" bash "$HOME_SRC/dot_local/bin/executable_mpvpip" video.mkv
+  rm -rf "$tmpbin"
+
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"io.mpv.Mpv"* ]]
+  [[ "$output" == *"--wayland-app-id=pip"* ]]
+  [[ "$output" == *"video.mkv"* ]]
+}

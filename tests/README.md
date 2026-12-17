@@ -26,7 +26,7 @@ mise run test:all
 ### Layer 1: Unit Tests (`mise run test:unit`)
 
 Runs in a Fedora 44 container via podman for consistent tool availability.
-Uses **bats-core**. 141 tests.
+Uses **bats-core**. 145 tests.
 
 | File | Tests | What it covers |
 |---|---|---|
@@ -35,11 +35,12 @@ Uses **bats-core**. 141 tests.
 | `chezmoi.bats` | 7 | Chezmoi structure, doctor, managed files |
 | `configs.bats` | 5 | mise.toml, sops.yaml, externals, install.sh |
 | `fish.bats` | 5 | Fish syntax, conf.d, functions |
+| `foot.bats` | 2 | foot terminal config validity |
 | `interactive.bats` | 20 | Bash aliases/env, fish features, cross-shell consistency |
 | `neovim.bats` | 8 | Lua syntax, headless startup, lazy.lua, plugins |
 | `niri.bats` | 7 | KDL entrypoint, local.kdl, DMS overlay, keybindings, layout, outputs |
 | `nushell.bats` | 1 | Syntax check (skips if nu not installed) |
-| `scripts.bats` | 27 | Script template rendering + syntax + conditional logic |
+| `scripts.bats` | 31 | Script template rendering + syntax + conditional logic + bin helpers |
 | `security.bats` | 6 | No leaked secrets in source |
 | `starship.bats` | 7 | TOML valid, palette, bash/fish integration |
 | `systemd.bats` | 5 | Unit sections, ExecStart, timer schedules |
@@ -47,6 +48,12 @@ Uses **bats-core**. 141 tests.
 | `templates.bats` | 14 | All .tmpl files render, content validation |
 | `tools.bats` | 14 | bat, mpv, containers, go, kube, bisync, resticprofile |
 | `yazi.bats` | 3 | All 3 TOML configs valid |
+
+### Layer 1b: pi Router Tests (`mise run test:pi`)
+
+Node's built-in test runner over `tests/pi/*.test.ts` (14 tests). Self-checks
+`home/dot_config/private_pi/agent/extensions/go-fallback.ts` — heuristics,
+tier chains, quota parking, loop detection. Runs as part of `mise run test`.
 
 ### Layer 2: Container Image Tests (`mise run test:image`)
 
