@@ -3,6 +3,7 @@
 .config/bashrc.d/thefuck.sh
 .config/fish/conf.d/aqua.fish
 .config/fish/conf.d/thefuck.fish
+.config/fish/functions/flatpak-run.fish
 .config/fish/functions/battlestationctl.fish
 .config/mango
 .config/nvim/lua/plugins/ai.lua

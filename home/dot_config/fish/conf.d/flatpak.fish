@@ -1,10 +1,7 @@
-# flatpak-run — helper to create thin wrapper functions for flatpak apps
-#
-# Usage: flatpak-run <app-id> [args...]
-# Called internally by generated wrapper functions, not meant for direct use.
-#
-# Wrapper functions are defined below — one per managed flatpak app.
-# Each passes all args through to `flatpak run <app-id>`.
+# flatpak wrappers — one thin function per managed flatpak app
+# Each passes all args through to ~/.local/bin/flatpak_wrapper <app-id>.
+# Kept in conf.d because fish autoloads functions/<name>.fish per function
+# name, which would mean a separate file per app.
 
 function _flatpak_wrapper
     command flatpak_wrapper $argv
