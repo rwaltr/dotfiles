@@ -57,9 +57,6 @@ alias mktdir = mktemp -d
 alias nv = nvim
 alias nano = nvim
 
-# thefuck
-alias f = thefuck
-
 # Shared command helpers
 alias podman-cmd = ^podman-cmd
 alias flatpak_wrapper = ^flatpak_wrapper

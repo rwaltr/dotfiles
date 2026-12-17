@@ -1,8 +1,14 @@
 .gitconfig
-.config/wezterm
+.config/bashrc.d/aqua.sh
+.config/bashrc.d/thefuck.sh
+.config/fish/conf.d/aqua.fish
+.config/fish/conf.d/thefuck.fish
+.config/fish/functions/battlestationctl.fish
 .config/mango
+.config/wezterm
 .local/bin/gamingctl
 .local/bin/virtcontainerctl
+.local/share/applications/brave-ai.desktop
 .local/bin/rwaltrctl-init.sh
 .local/bin/rwaltrctl-cleanup.sh
 .local/bin/rwaltrctl-bisync.sh

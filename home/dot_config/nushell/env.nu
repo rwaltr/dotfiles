@@ -15,14 +15,6 @@ if (which nvim | is-not-empty) {
 # Pi agent configuration
 $env.PI_CODING_AGENT_DIR = ($env.HOME | path join ".config" "pi" "agent")
 
-# Aqua package manager
-if (which aqua | is-not-empty) {
-    $env.AQUA_CONFIG = ($env.HOME | path join ".config" "aqua" "aqua.yaml")
-    $env.AQUA_GLOBAL_CONFIG = ($env.HOME | path join ".config" "aqua" "aqua.yaml")
-    $env.AQUA_ROOT_DIR = ($env.HOME | path join ".local" "share" "aqua")
-    $env.PATH = ($env.PATH | split row (char esep) | prepend ($env.AQUA_ROOT_DIR | path join "bin"))
-}
-
 # Krew kubectl plugin manager
 if (which kubectl | is-not-empty) {
     $env.KREW_ROOT = ($env.HOME | path join ".local" "share" "krew")

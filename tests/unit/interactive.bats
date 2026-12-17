@@ -156,7 +156,6 @@ setup() {
   local guarded_scripts=(
     "kubealias.fish:kubectl"
     "exa.fish:eza"
-    "thefuck.fish:thefuck"
     "carapace.fish:carapace"
     "krew.fish:kubectl"
     "television.fish:tv"
