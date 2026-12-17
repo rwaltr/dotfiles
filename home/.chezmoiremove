@@ -1,4 +1,8 @@
 .gitconfig
+.config/wezterm
+.config/mango
+.local/bin/gamingctl
+.local/bin/virtcontainerctl
 .local/bin/rwaltrctl-init.sh
 .local/bin/rwaltrctl-cleanup.sh
 .local/bin/rwaltrctl-bisync.sh
