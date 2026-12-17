@@ -103,6 +103,23 @@ This keeps configs portable and safe for immutable operating systems.
 - **Containers**: Podman + Distrobox exported apps
 - **Language Tools**: Managed by mise per-project (Python, Node, Go, Rust, etc.)
 
+### 🪟 Flatpak Wrappers
+
+`~/.local/bin/flatpak_wrapper` is a multicall script. Symlinks in `~/.local/bin`
+(`firefox`, `obsidian`, `mpv`, `brave`, `zed`, …) select the flatpak app id by basename.
+The same names work in fish, bash, nushell and GUI launches. A missing app prompts to
+install on a TTY, then runs `flatpak run <app-id>`.
+
+`mpvpip` opens the flatpak mpv in a floating picture-in-picture window
+(`--wayland-app-id=pip`, paired with a niri `pip` window rule).
+
+### 🧠 AI Tooling
+
+- **pi** coding agent config lives in `~/.config/pi/agent` (model router, MCP servers, skills)
+- **memini** persistent agent memory: pinned `memini 0.7.40` in global mise, an MCP entry,
+  and a `memini-embeddings` podman quadlet serving `BAAI/bge-small-en-v1.5` on
+  `127.0.0.1:8081` (model fetched and hash-checked by `memini-model-fetch`)
+
 ### 🤖 Bootstrap Automation
 
 Brew curation/install is managed with `rwaltrctl brew`:
@@ -165,7 +182,7 @@ All scripts are idempotent and additive — safe to re-run on every `chezmoi app
 
 ```bash
 # Initialize and apply dotfiles
-chezmoi init rwaltr
+chezmoi init https://git.waltr.tech/rwaltr/dotfiles.git
 chezmoi apply
 ```
 
@@ -183,6 +200,7 @@ Flatpak 1Password is no longer part of this setup.
 
 ```bash
 # Self-contained installer (downloads chezmoi)
+# Uses the public GitHub mirror: git.waltr.tech requires sign-in for raw files.
 sh -c "$(curl -fsLS https://raw.githubusercontent.com/rwaltr/dotfiles/master/install.sh)"
 ```
 
@@ -198,7 +216,7 @@ podman run -it --rm fedora:latest bash -c "
 # Persistent Distrobox environment (Linux only)
 distrobox create --image ghcr.io/ublue-os/bluefin-cli:latest --name dev
 distrobox enter dev
-chezmoi init rwaltr && chezmoi apply
+chezmoi init https://git.waltr.tech/rwaltr/dotfiles.git && chezmoi apply
 ```
 
 ## 🐚 Shell Strategy
@@ -271,40 +289,50 @@ dotfiles/
 ├── mise.toml             # Development tools & tasks
 ├── hk.pkl                # Git hooks configuration
 ├── .markdownlint-cli2.jsonc  # Markdown linting rules
+├── .pi/                  # Repo-local pi config + chezmoi-workflow skill
 │
 ├── home/                 # Chezmoi source directory (becomes ~/)
-│   ├── .chezmoiexternal.yaml  # External assets (OrcaSlicer bundle)
-│   ├── .chezmoiignore    # Files to skip (personal-only gating)
-│   ├── .chezmoi.yaml.tmpl    # Machine flags: personal, work, headless, ephemeral
+│   ├── .chezmoi.yaml.tmpl # Machine flags: personal, work, headless, ephemeral
+│   ├── .chezmoiignore    # Targets chezmoi must not manage (runtime/DMS files)
+│   ├── .chezmoiremove    # Old targets to delete on apply
+│   ├── .chezmoiexternal.yaml  # External assets (placeholder)
 │   │
 │   ├── .chezmoiscripts/
 │   │   ├── before/       # Pre-apply: homebrew, tailscale, common dirs
-│   │   └── after/        # Post-apply: brew bundle, flatpaks, mise, systemd reload
+│   │   └── after/        # Post-apply: brew/flatpak notices, OrcaSlicer, mise, yazi, systemd
 │   │
 │   ├── .chezmoitemplates/
-│   │   ├── Brewfile       # CLI tools + fonts (segmented by flags)
-│   │   ├── Brewfile.custom # Curated local additions via rwaltrctl brew
-│   │   ├── flatpaks.txt   # Flatpak app IDs (segmented by flags)
-│   │   └── flatpaks.custom.txt # Curated local additions via rwaltrctl flatpaks
+│   │   ├── Brewfile / Brewfile.custom
+│   │   └── flatpaks.txt / flatpaks.custom.txt
 │   │
 │   ├── dot_config/
 │   │   ├── fish/          # Fish shell (primary interactive)
-│   │   ├── bashrc.d/      # Modular Bash configs
+│   │   ├── bashrc.d/      # Modular Bash configs (19 files)
 │   │   ├── nushell/       # Nushell data processing
 │   │   ├── nvim/          # Neovim Lua config
-│   │   ├── foot/          # Terminal config
+│   │   ├── foot/  bat/  mpv/  television/  yazi/  # CLI app configs
 │   │   ├── mise/          # Global mise tool config
 │   │   ├── niri/          # Niri Wayland compositor
+│   │   ├── quickshell/dms/ # DMS desktop shell + matugen templates
+│   │   ├── environment.d/ # Session PATH for GUI processes
+│   │   ├── fnox/          # Global fnox config (1Password refs)
+│   │   ├── private_pi/agent/  # pi agent config
+│   │   ├── private_atuin/ # Atuin history config
 │   │   ├── bisync/        # rclone bisync profiles (LOCAL/REMOTE env pairs)
-│   │   ├── containers/systemd/  # Podman quadlets (resticprofile)
+│   │   ├── containers/systemd/  # Podman quadlets (memini-embeddings, resticprofile@)
 │   │   ├── systemd/user/  # User systemd units + timers
 │   │   └── resticprofile/ # Backup profiles (personal only)
 │   │
-│   └── dot_local/
-│       └── bin/           # Custom scripts:
-│                          #   auto-bisync, bisync-now, gamingctl,
-│                          #   virtcontainerctl, restic-setup-creds, ssh-multi
+│   ├── dot_local/bin/     # Custom scripts (executable_*) and flatpak symlink shims:
+│   │                      #   rwaltrctl + plugins (init, brew, flatpaks, bisync, cleanup),
+│   │                      #   auto-bisync, bisync-now, restic-setup-creds, ssh-multi,
+│   │                      #   flatpak_wrapper, mpvpip, memini-model-fetch, fj, bx,
+│   │                      #   git-credential-fnox, homelab-portforward, podman-cmd,
+│   │                      #   terminal-shell
+│   │
+│   └── private_dot_ssh/   # SSH config templates, authorized_keys, keys.d/
 │
+├── tests/                # bats unit tests, pi router tests, image tests
 ├── AGENTS.md             # Comprehensive context for AI agents
 └── README.md             # This file
 ```
@@ -314,8 +342,8 @@ dotfiles/
 - **`mise.toml`** - Development tools, linting/formatting tasks
 - **`hk.pkl`** - Git pre-commit/pre-push hooks (delegates to mise)
 - **`AGENTS.md`** - Deep dive for AI coding assistants (like pi!)
-- **`home/dot_config/bashrc.d/`** - 17 modular Bash scripts
-- **`home/dot_config/fish/`** - 15+ Fish shell modules
+- **`home/dot_config/bashrc.d/`** - 19 modular Bash scripts
+- **`home/dot_config/fish/`** - 15 conf.d fragments + 11 functions
 
 ## 🛠️ Development Workflow
 
@@ -369,8 +397,8 @@ HK=0 git commit -m "emergency fix"
 
 ### Testing
 
-141 tests across unit, container image, and VM layers. Unit tests run in a
-containerized environment for consistency:
+144 bats unit tests plus 14 pi router tests, across unit, container image, and VM
+layers. Unit tests run in a containerized environment for consistency:
 
 ```bash
 # Build the test container (one-time)
@@ -382,7 +410,10 @@ mise run test:unit
 # Run unit tests locally (uses host tools, may skip tests)
 mise run test:unit:local
 
-# Full suite: lint + unit tests
+# Run the pi auto-router tests (node test runner)
+mise run test:pi
+
+# Full suite: lint + unit + pi tests
 mise run test
 
 # Everything including container image tests
@@ -660,7 +691,7 @@ while mise handles per-project versions (Node 18 in project A, Node 20 in projec
 
 - [ ] **Distrobox Assemble**: Rebuild pi AI agent environment on any machine
 - [ ] **Kubernetes debug container**: Run dotfiles in `kubectl debug` pods
-- [x] **Test suite**: 141 bats tests (unit + container image), containerized runner
+- [x] **Test suite**: 144 bats unit tests + 14 pi tests (unit + container image), containerized runner
 
 ### Ideas
 
