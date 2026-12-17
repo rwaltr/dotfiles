@@ -104,7 +104,7 @@ mise run test:image:bluefin
 TEST_TARGET=bluefin bats tests/image/
 
 # Direct podman run
-podman run --rm -v .:/dotfiles:ro dotfiles-test
+podman run --rm -v .:/dotfiles:ro,Z dotfiles-test
 ```
 
 ### Test Container (`tests/Containerfile`)

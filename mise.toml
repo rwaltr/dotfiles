@@ -139,7 +139,7 @@ run = "podman build -t dotfiles-test -f tests/Containerfile ."
 
 [tasks."test:unit"]
 description = "Run unit tests in container (consistent environment)"
-run = "podman run --rm -v .:/dotfiles:ro dotfiles-test tests/unit/"
+run = "podman run --rm -v .:/dotfiles:ro,Z dotfiles-test tests/unit/"
 
 [tasks."test:unit:local"]
 description = "Run unit tests locally (uses host tools, may skip tests)"
