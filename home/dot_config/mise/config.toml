@@ -40,6 +40,6 @@ python = "3.14.6"
 "go:github.com/hashicorp/terraform-mcp-server/cmd/terraform-mcp-server" = "latest"
 # memini — persistent agent memory (MCP). Pinned: the store is tied to the embed
 # model dims, so bump it on purpose, not via "latest".
-"go:github.com/eleboucher/memini/cmd/memini" = "0.7.40"
+"go:github.com/eleboucher/memini/cmd/memini" = "0.7.47"
 "npm:kubernetes-mcp-server" = "latest"
 "npm:mcp-arr-server" = "latest"
