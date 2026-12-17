@@ -26,6 +26,20 @@
       "exposure": "codemode",
       "description": "On-demand secret access (get_secret/exec) limited to the [mcp].secrets allowlist"
     },
+    "memini": {
+      "command": "/var/home/rwaltr/.local/share/mise/shims/memini",
+      "args": [
+        "mcp"
+      ],
+      "env": {
+        "MEMINI_SQLITE_PATH": "/var/home/rwaltr/.local/share/memini/memini.db",
+        "MEMINI_HOME": "personal/rwaltr",
+        "MEMINI_EMBED_BASE_URL": "http://127.0.0.1:8081/v1",
+        "MEMINI_EMBED_MODEL": "BAAI/bge-small-en-v1.5",
+        "MEMINI_EMBED_DIMS": "384"
+      },
+      "description": "Persistent agent memory: remember/recall over a tiered store (memini, stdio)"
+    },
     "homeassistant": {
       "command": "uvx",
       "args": [

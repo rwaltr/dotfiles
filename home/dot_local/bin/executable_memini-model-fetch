@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# memini-model-fetch
+# Download BAAI/bge-small-en-v1.5 for the memini-embeddings unit.
+#
+# Pinned to one Hugging Face commit. Each file is checked against a known
+# hash before it is kept: SHA-256 for LFS files, git blob ID for the rest.
+# Files already present and valid are skipped, so re-runs are cheap.
+# Downloads go to a temp dir first, so a failed run never leaves a
+# half-written model in place.
+set -euo pipefail
+
+REPO="BAAI/bge-small-en-v1.5"
+REV="5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
+DEST="${MEMINI_MODEL_DIR:-$HOME/.local/share/memini/models/bge-small-en-v1.5}"
+
+# path  kind  expected
+# kind: sha256 (LFS) or blob (git object id)
+MANIFEST="
+1_Pooling/config.json                 blob 1da070f0993788c8851a652170ff013aa54dd519
+config.json                           blob 3992bf890728a92476c700e6e657fd696eb94160
+config_sentence_transformers.json     blob dcb0c0d97d09b930d13600b1a773ddb27e441aab
+model.safetensors                     sha256 3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad
+modules.json                          blob 952a9b81c0bfd99800fabf352f69c7ccd46c5e43
+onnx/model.onnx                       sha256 828e1496d7fabb79cfa4dcd84fa38625c0d3d21da474a00f08db0f559940cf35
+sentence_bert_config.json             blob ea85692bff64b0d1917833c31ddbca8ab10f5455
+special_tokens_map.json               blob a8b3208c2884c4efb86e49300fdd3dc877220cdf
+tokenizer.json                        blob 688882a79f44442ddc1f60d70334a7ff5df0fb47
+tokenizer_config.json                 blob 37fca74771bc76a8e01178ce3a6055a0995f8093
+vocab.txt                             blob fb140275c155a9c7c5a3b3e0e77a9e839594a938
+"
+
+# verify FILE KIND EXPECTED: returns 0 when the file matches.
+verify() {
+	local file=$1 kind=$2 want=$3 got
+	[ -f "$file" ] || return 1
+	case $kind in
+	sha256) got=$(sha256sum "$file" | cut -d' ' -f1) ;;
+	blob) got=$(git hash-object "$file") ;;
+	esac
+	[ "$got" = "$want" ]
+}
+
+fetch_missing() {
+	# Global on purpose: the EXIT trap runs after this function returns.
+	tmp=$(mktemp -d "${DEST}.tmp.XXXXXX")
+	trap 'rm -rf "$tmp"' EXIT
+	while read -r path kind want; do
+		[ -n "$path" ] || continue
+		if verify "$DEST/$path" "$kind" "$want"; then
+			continue
+		fi
+		echo "fetching $path"
+		mkdir -p "$tmp/$(dirname "$path")"
+		curl -fsSL --retry 3 -o "$tmp/$path" \
+			"https://huggingface.co/$REPO/resolve/$REV/$path"
+		if ! verify "$tmp/$path" "$kind" "$want"; then
+			echo "hash mismatch for $path, refusing to keep it" >&2
+			exit 1
+		fi
+		mkdir -p "$DEST/$(dirname "$path")"
+		mv -f "$tmp/$path" "$DEST/$path"
+	done <<<"$MANIFEST"
+}
+
+check_all() {
+	local path kind want
+	while read -r path kind want; do
+		[ -n "$path" ] || continue
+		verify "$DEST/$path" "$kind" "$want" || return 1
+	done <<<"$MANIFEST"
+}
+
+if check_all; then
+	echo "model ok: $DEST"
+	exit 0
+fi
+mkdir -p "$DEST"
+fetch_missing
+check_all
+echo "model ready: $DEST"

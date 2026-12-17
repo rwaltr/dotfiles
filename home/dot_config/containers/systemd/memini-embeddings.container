@@ -1,0 +1,23 @@
+[Unit]
+Description=memini embeddings (text-embeddings-inference, BAAI/bge-small-en-v1.5, 384 dims)
+Documentation=https://github.com/eleboucher/memini/blob/main/docs/operations/deployment.md
+
+[Container]
+ContainerName=memini-embeddings
+Image=ghcr.io/huggingface/text-embeddings-inference:cpu-1.5
+# ExecStartPre fills this directory with the pinned model. TEI loads it from /model.
+Volume=%h/.local/share/memini/models/bge-small-en-v1.5:/model:ro,Z
+Exec=--model-id /model
+# Loopback only: memini reads it over 127.0.0.1 from the pi MCP entry.
+PublishPort=127.0.0.1:8081:80
+
+[Service]
+# Fetch the pinned model if it is missing or fails its hash check. The
+# first start downloads about 133 MB, so allow up to 15 minutes.
+ExecStartPre=%h/.local/bin/memini-model-fetch
+TimeoutStartSec=15min
+Restart=on-failure
+RestartSec=10s
+
+[Install]
+WantedBy=default.target
