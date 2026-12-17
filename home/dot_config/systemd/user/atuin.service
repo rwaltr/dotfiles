@@ -1,0 +1,17 @@
+[Unit]
+Description=Atuin daemon (background sync + AI session thread capture)
+Documentation=https://docs.atuin.sh
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Ensure non-interactive systemd units can find mise shims and user-local tools
+Environment=PATH=%h/.local/share/mise/shims:/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:%h/.local/bin:/usr/local/bin:/usr/bin
+# Runs in the foreground; thread capture needs this daemon (see ~/.config/atuin/config.toml)
+ExecStart=/home/linuxbrew/.linuxbrew/bin/atuin daemon start
+Restart=on-failure
+RestartSec=10s
+
+[Install]
+WantedBy=default.target
