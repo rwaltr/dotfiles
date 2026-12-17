@@ -13,5 +13,6 @@ setup() {
 
 @test "foot: config has main and colors sections" {
   grep -q '^\[main\]' "$CHEZMOI_SOURCE/dot_config/foot/foot.ini"
-  grep -q '^\[colors\]' "$CHEZMOI_SOURCE/dot_config/foot/foot.ini"
+  # foot accepts [colors], [colors-dark] and [colors-light]
+  grep -qE '^\[colors(-dark|-light)?\]' "$CHEZMOI_SOURCE/dot_config/foot/foot.ini"
 }
