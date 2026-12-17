@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+exec flatpak run io.mpv.Mpv --wayland-app-id=pip --ontop=yes --border=no --osd-font-size=34 --osd-scale-by-window=yes "$@"
