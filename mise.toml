@@ -45,7 +45,11 @@ goss = "latest" # Server/container validation (YAML-based)
 
 [tasks."lint:shell"]
 description = "Lint shell scripts (bash)"
-run = "shellcheck home/dot_config/bashrc.d/*.sh home/dot_local/bin/executable_*.sh"
+run = """
+shellcheck home/dot_config/bashrc.d/*.sh
+find home/dot_local/bin -maxdepth 1 -name 'executable_*' ! -name '*.tmpl' -print0 \
+  | xargs -0 shellcheck
+"""
 
 [tasks."lint:fish"]
 description = "Lint fish scripts"
@@ -89,7 +93,11 @@ depends = [
 
 [tasks."format:shell"]
 description = "Format shell scripts"
-run = "shfmt -w home/dot_config/bashrc.d/*.sh home/dot_local/bin/executable_*.sh"
+run = """
+shfmt -w home/dot_config/bashrc.d/*.sh
+find home/dot_local/bin -maxdepth 1 -name 'executable_*' ! -name '*.tmpl' -print0 \
+  | xargs -0 shfmt -w
+"""
 
 [tasks."format:lua"]
 description = "Format Lua files"

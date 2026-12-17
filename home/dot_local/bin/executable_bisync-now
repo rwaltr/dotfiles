@@ -45,6 +45,7 @@ list_profiles() {
     for env in "${BISYNC_DIR}"/*.env; do
         [[ -f "$env" ]] || continue
         profile=$(basename "$env" .env)
+        # shellcheck source=/dev/null
         source "$env"
         echo -e "${BLUE}${profile}${NC}"
         echo "  Local:  ${LOCAL}"
@@ -68,6 +69,7 @@ sync_profile() {
     fi
     
     # Source the env file
+    # shellcheck source=/dev/null
     source "$env_file"
     
     echo -e "${BLUE}==> Syncing ${profile}${NC}"
